@@ -32,38 +32,57 @@ async function listProjects({ url, token }) {
   return (list.results ?? list).map((p) => ({ id: p.id, name: p.name }));
 }
 
-function normalizeMultivariate(list) {
+function normalizeMultivariate(list, optionMap = {}) {
   return (list ?? []).map((mv) => {
-    const opt = mv.multivariate_feature_option ?? {};
+    const opt = typeof mv.multivariate_feature_option === "object" && mv.multivariate_feature_option !== null
+      ? mv.multivariate_feature_option
+      : optionMap[mv.multivariate_feature_option] ?? {};
     const value = opt.value ?? opt.string_value ?? opt.integer_value ?? opt.boolean_value ?? "";
     return {
       id: mv.id,
-      optionId: opt.id,
+      optionId: opt.id ?? mv.multivariate_feature_option,
       value,
       weight: mv.percentage_allocation,
     };
   });
 }
 
-// -> { envs: [{ name, apiKey }], byFlag: { flag_name: [{ env, apiKey, featureId, ... }] } }
+// -> { envs: ["Development", ...], envObjects: [...], byFlag: { flag_name: [...] } }
 async function fetchFlags({ url, token, projectId }) {
   const get = (path, headers) => getJson(url + path, headers);
-  const list = await get(`/api/v1/environments/?project=${projectId}`, { Authorization: authHeader(token) });
+  const authHeaders = { Authorization: authHeader(token) };
+  const [list, featResp] = await Promise.all([
+    get(`/api/v1/environments/?project=${projectId}`, authHeaders),
+    get(`/api/v1/projects/${projectId}/features/`, authHeaders).catch(() => null),
+  ]);
+  const optionMap = {};
+  const descMap = {};
+  for (const feat of featResp?.results ?? featResp ?? []) {
+    if (feat.description) descMap[feat.id] = feat.description;
+    for (const opt of feat.multivariate_options ?? []) optionMap[opt.id] = opt;
+  }
+
   const rawEnvs = list.results ?? list;
   const byFlag = {};
   await Promise.all(rawEnvs.map(async (env, i) => {
-    for (const f of await get("/api/v1/flags/", { "X-Environment-Key": env.api_key })) {
+    const flags = await get("/api/v1/flags/", { "X-Environment-Key": env.api_key });
+    await Promise.all(flags.map(async (f) => {
+      let mvList = f.multivariate_feature_state_values;
+      if (f.feature.type === "MULTIVARIATE" && !mvList?.length) {
+        const fsPage = await get(`/api/v1/environments/${env.api_key}/featurestates/?feature=${f.feature.id}`, authHeaders).catch(() => null);
+        mvList = fsPage?.results?.[0]?.multivariate_feature_state_values ?? [];
+      }
       (byFlag[f.feature.name] ??= [])[i] = {
         env: env.name,
         apiKey: env.api_key,
         featureId: f.feature.id,
         featureType: f.feature.type ?? "STANDARD",
-        description: f.feature.description ?? "",
+        description: f.feature.description || descMap[f.feature.id] || "",
         enabled: f.enabled,
         value: f.feature_state_value,
-        multivariate: normalizeMultivariate(f.multivariate_feature_state_values),
+        multivariate: normalizeMultivariate(mvList, optionMap),
       };
-    }
+    }));
   }));
   return {
     envs: rawEnvs.map((e) => e.name),
@@ -182,7 +201,12 @@ async function updateFlagValue({ url, token }, state, newValue) {
     body: JSON.stringify({ feature_state_value: newValue }),
   });
   if (!patch.ok) throw new Error(`update value -> HTTP ${patch.status}`);
-  return (await patch.json()).feature_state_value;
+  const updated = await patch.json();
+  if ("feature_state_value" in updated) return updated.feature_state_value;
+  // Flagsmith's PATCH partial_update returns FeatureStateSerializerCreate without feature_state_value; re-read via retrieve.
+  const verify = await fetch(`${base}${fs.id}/`, { headers });
+  if (!verify.ok) throw new Error(`verify value -> HTTP ${verify.status}`);
+  return (await verify.json()).feature_state_value;
 }
 
 /** Format multivariate percentage splits including the implicit control allocation. */

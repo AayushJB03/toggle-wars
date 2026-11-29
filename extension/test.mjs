@@ -144,6 +144,18 @@ globalThis.fetch = async (rawUrl, init = {}) => {
       ],
     });
   }
+  if (url.pathname === "/api/v1/projects/7/features/") {
+    return jsonRes({
+      results: [
+        {
+          id: 10,
+          name: "pricing_variant",
+          description: "Plan test",
+          multivariate_options: [{ id: 5, type: "unicode", string_value: "annual", default_percentage_allocation: 50 }],
+        },
+      ],
+    });
+  }
   if (url.pathname === "/api/v1/flags/") {
     const envKey = headers["x-environment-key"];
     return jsonRes([
@@ -151,32 +163,38 @@ globalThis.fetch = async (rawUrl, init = {}) => {
         feature: { id: 10, name: "pricing_variant", type: "MULTIVARIATE", description: "Plan test" },
         enabled: envKey === "dev-key" ? true : featureEnabled,
         feature_state_value: featureValue,
-        multivariate_feature_state_values: [
-          { id: 99, multivariate_feature_option: { id: 5, value: "annual" }, percentage_allocation: 50 },
-        ],
       },
       {
         feature: { id: 11, name: "dark_mode", type: "STANDARD", description: "Always ON theme" },
         enabled: true,
         feature_state_value: null,
-        multivariate_feature_state_values: [],
       },
       {
         feature: { id: 12, name: "legacy_banner", type: "STANDARD", description: "" },
         enabled: false,
         feature_state_value: null,
-        multivariate_feature_state_values: [],
       },
     ]);
   }
-  if (url.pathname === "/api/v1/environments/prod-key/featurestates/" && method === "GET") {
-    return jsonRes({ results: [{ id: 501, enabled: featureEnabled, feature_state_value: featureValue }] });
+  if ((url.pathname === "/api/v1/environments/dev-key/featurestates/" || url.pathname === "/api/v1/environments/prod-key/featurestates/") && method === "GET") {
+    return jsonRes({
+      results: [{
+        id: 501,
+        enabled: featureEnabled,
+        feature_state_value: featureValue,
+        multivariate_feature_state_values: [{ id: 99, multivariate_feature_option: 5, percentage_allocation: 50 }],
+      }],
+    });
+  }
+  if (url.pathname === "/api/v1/environments/prod-key/featurestates/501/" && method === "GET") {
+    return jsonRes({ id: 501, feature: 10, enabled: featureEnabled, feature_state_value: featureValue });
   }
   if (url.pathname === "/api/v1/environments/prod-key/featurestates/501/" && method === "PATCH") {
     const parsed = JSON.parse(init.body);
     if ("enabled" in parsed) featureEnabled = parsed.enabled;
     if ("feature_state_value" in parsed) featureValue = parsed.feature_state_value;
-    return jsonRes({ id: 501, enabled: featureEnabled, feature_state_value: featureValue });
+    // Matches real Flagsmith partial_update (FeatureStateSerializerCreate omits feature_state_value)
+    return jsonRes({ feature: 10, enabled: featureEnabled });
   }
   if (url.pathname === "/api/v1/identities/") {
     const body = method === "POST"

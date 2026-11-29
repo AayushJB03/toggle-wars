@@ -37,6 +37,8 @@ const data = await fetchFlags(cfg);
 assert.deepEqual(data.envs, ["Development", "Staging", "Production"]);
 assert.deepEqual(data.byFlag.new_checkout.map((x) => x.enabled), [true, true, false]);
 assert.equal(data.byFlag.pricing_variant[2].value, "annual");
+assert.equal(data.byFlag.hero_experiment[0].multivariate[0].value, "variant_urgency");
+assert.equal(data.byFlag.hero_experiment[0].multivariate[0].weight, 50);
 
 // Drift = Staging and Production disagree; stale = in Flagsmith but not in code.
 assert.equal(drift(data.byFlag.new_checkout), true);

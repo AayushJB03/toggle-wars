@@ -98,6 +98,7 @@ async function seed() {
     if (mv?.length) {
       for (const opt of mv) {
         await api("POST", `/api/v1/projects/${project.id}/features/${feature.id}/mv-options/`, {
+          feature: feature.id,
           type: "unicode",
           string_value: opt.value,
           default_percentage_allocation: opt.weight,
