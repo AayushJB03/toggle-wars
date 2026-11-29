@@ -1,12 +1,12 @@
 {
   "name": "flag-lens",
   "displayName": "Flag Lens for Flagsmith",
-  "description": "See live Flagsmith flag values above every flag check, flip them per environment, and catch drift and stale flags. Works with self-hosted Flagsmith.",
-  "version": "0.1.0",
+  "description": "Live Flagsmith feature flags, A/B experiments, identity simulation, autocomplete, drift warnings, and one-click codemod cleanup inside VS Code.",
+  "version": "0.2.0",
   "publisher": "toggle-wars",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/AayushJB03/toggle-wars" },
-  "keywords": ["flagsmith", "feature flags", "feature toggles", "codelens", "self-hosted"],
+  "keywords": ["flagsmith", "feature flags", "experimentation", "codelens", "self-hosted"],
   "categories": ["Other"],
   "engines": { "vscode": "^1.90.0" },
   "main": "./extension.js",
@@ -15,14 +15,51 @@
     "onLanguage:javascriptreact",
     "onLanguage:typescript",
     "onLanguage:typescriptreact",
-    "onLanguage:python"
+    "onLanguage:python",
+    "onView:flagLens.overview"
   ],
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "flag-lens",
+          "title": "Flag Lens",
+          "icon": "resources/flag-lens.svg"
+        }
+      ]
+    },
+    "views": {
+      "flag-lens": [
+        {
+          "id": "flagLens.overview",
+          "name": "Flagsmith Explorer"
+        }
+      ]
+    },
     "commands": [
-      { "command": "flagLens.connect", "title": "Flag Lens: Connect to Flagsmith" },
-      { "command": "flagLens.refresh", "title": "Flag Lens: Refresh flags" },
-      { "command": "flagLens.showStale", "title": "Flag Lens: Show stale flags" }
+      { "command": "flagLens.connect", "title": "Flag Lens: Connect to Flagsmith", "icon": "$(plug)" },
+      { "command": "flagLens.refresh", "title": "Flag Lens: Refresh flags", "icon": "$(refresh)" },
+      { "command": "flagLens.showStale", "title": "Flag Lens: Show stale flags", "icon": "$(trash)" },
+      { "command": "flagLens.simulateIdentity", "title": "Flag Lens: Simulate User Identity / Segment", "icon": "$(person)" },
+      { "command": "flagLens.clearSimulation", "title": "Flag Lens: Clear Identity Simulation", "icon": "$(close)" },
+      { "command": "flagLens.toggle", "title": "Flip Flag", "icon": "$(sync)" },
+      { "command": "flagLens.setValue", "title": "Edit Value", "icon": "$(edit)" },
+      { "command": "flagLens.openDashboard", "title": "Open in Flagsmith", "icon": "$(link-external)" },
+      { "command": "flagLens.startLocal", "title": "Flag Lens: Start Local Flagsmith (Docker)", "icon": "$(play)" }
     ],
+    "menus": {
+      "view/title": [
+        { "command": "flagLens.simulateIdentity", "when": "view == flagLens.overview", "group": "navigation" },
+        { "command": "flagLens.refresh", "when": "view == flagLens.overview", "group": "navigation" },
+        { "command": "flagLens.connect", "when": "view == flagLens.overview", "group": "navigation" }
+      ],
+      "view/item/context": [
+        { "command": "flagLens.toggle", "when": "view == flagLens.overview && viewItem == flagEnvState", "group": "inline" },
+        { "command": "flagLens.setValue", "when": "view == flagLens.overview && viewItem == flagEnvState", "group": "inline" },
+        { "command": "flagLens.openDashboard", "when": "view == flagLens.overview && viewItem == flagEnvState", "group": "inline" },
+        { "command": "flagLens.clearSimulation", "when": "view == flagLens.overview && viewItem == simulationActive", "group": "inline" }
+      ]
+    },
     "configuration": {
       "title": "Flag Lens",
       "properties": {

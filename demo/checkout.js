@@ -20,6 +20,10 @@ export function defaultPlan() {
   return flags.getFeatureValue("pricing_variant") ?? "monthly";
 }
 
+export function heroHeadline() {
+  return flags.getFeatureValue("hero_experiment") ?? "control";
+}
+
 export function searchBox() {
   return flags.isFeatureEnabled("beta_search") ? "semantic search" : "keyword search";
 }

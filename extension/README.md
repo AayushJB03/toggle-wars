@@ -1,12 +1,13 @@
 # Flag Lens for Flagsmith
 
-See your Flagsmith feature flags where your code reads them.
+See and control your Flagsmith feature flags, experiments, and segment evaluations right where your code reads them.
 
-- **Live lenses**: every `isFeatureEnabled`, `hasFeature`, `getValue` or `getFeatureValue` call (JS, React and Python SDKs) shows the flag's state in each environment.
-- **Click to flip**: pick an environment and the flag toggles. Production asks you to confirm first.
-- **Drift warning**: `⚠ Staging ≠ Production` when what you tested isn't what users get.
-- **Hover**: state and value per environment, with links to the exact flag in your dashboard.
-- **Stale flags**: a status bar count of flags in Flagsmith that no code in your workspace reads.
+- **Live lenses & drift**: every `isFeatureEnabled`, `hasFeature`, `getValue` or `getFeatureValue` call (JS, React and Python SDKs) shows live states across all environments, multivariate splits (`🧪`), and `⚠ Staging ≠ Production` drift warnings.
+- **Flag IntelliSense**: autocomplete valid Flagsmith flag keys as you type SDK calls.
+- **Click to flip & edit config**: toggle booleans or edit remote config values per environment (Production asks for confirmation first).
+- **Identity & segment simulator**: run **Flag Lens: Simulate User Identity / Segment** with an identifier and traits (`plan=pro, beta=true`) to preview segment overrides inline.
+- **One-click cleanup codemod**: VS Code Quick Fix / Refactor unwraps `if`/`else` and ternary flag checks once a flag is permanent.
+- **Activity Bar sidebar & audit log**: explore environments, drift alerts, experiments, stale flags, and recent Flagsmith audit logs directly in VS Code.
 
 ## Connect
 
