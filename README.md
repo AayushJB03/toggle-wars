@@ -59,40 +59,40 @@ Today that means leaving the editor, logging into the Flagsmith dashboard, picki
 <tr>
 <td valign="top" width="33%">
 
-### ⚑ Live lenses
-Every `isFeatureEnabled`, `hasFeature`, `getValue` and `getFeatureValue` call (JS, React and Python SDKs) shows the flag's state and value in **each environment**, straight from your Flagsmith.
+### ⚑ Live lenses & drift
+Every `isFeatureEnabled`, `hasFeature`, `getValue` and `getFeatureValue` call (JS, React and Python SDKs) shows the flag's state, value, and `⚠ Staging ≠ Production` drift warnings across environments.
 
 </td>
 <td valign="top" width="33%">
 
-### 🔁 Click to flip
-Click a lens, pick an environment, and the flag toggles through the Flagsmith API. **Production asks you to confirm** before anything changes.
+### ⚡ Flag IntelliSense
+Type `flags.isFeatureEnabled("` and get instant autocomplete of every flag key in your Flagsmith project, complete with live environment states and descriptions.
 
 </td>
 <td valign="top" width="33%">
 
-### ⚠ Drift warning
-`⚠ Staging ≠ Production` appears when what you tested isn't what users get: different state or different value.
+### 🧪 Experiments & Config
+Displays live **multivariate A/B test splits** (e.g. `🧪 50% control / 50% variant_urgency`) in lenses and hovers, plus **in-editor remote config editing** and click-to-flip toggles (with Production confirmation).
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-### 🔍 Hover detail
-Hover a flag name for a table of state and value per environment, with links that open **the exact flag** in the dashboard.
+### 👤 Identity simulator
+Run **Simulate User Identity / Segment** with an identifier and optional traits (`plan=pro, beta_tester=true`) to evaluate Flagsmith segment rules and overrides live inside VS Code.
 
 </td>
 <td valign="top">
 
-### 🗑 Stale flags
-A status bar count of flags that exist in Flagsmith but no code in your workspace reads. Click to review each one in the dashboard.
+### 🧹 One-click codemod
+Use VS Code's Lightbulb Quick Fix on permanent or stale `if` checks and ternary expressions to cleanly unwrap the active branch and delete dead feature flag code.
 
 </td>
 <td valign="top">
 
-### 🔌 Connect anywhere
-**Flag Lens: Connect to Flagsmith** works with any self-hosted instance or Flagsmith Cloud. The token is kept in VS Code's encrypted secret storage.
+### 🌲 Sidebar & audit log
+A dedicated **Flag Lens** Activity Bar sidebar groups environments, drift alerts, experiments, stale flags, and recent **Flagsmith audit log** changes with inline actions.
 
 </td>
 </tr>
@@ -112,13 +112,15 @@ Flagsmith is the whole data source. The project runs **Flagsmith itself, self-ho
 | :-- | :-- | :-- |
 | List projects | `GET /api/v1/projects/` | The Connect command's project picker |
 | List environments | `GET /api/v1/environments/?project=<id>` | Finding every environment and its key |
-| Read flags per environment | `GET /api/v1/flags/` with `X-Environment-Key` | Lens values, hover table, drift and stale detection |
-| Flip a flag | `GET` + `PATCH /api/v1/environments/<key>/featurestates/<id>/` | Click-to-flip from the lens |
+| Read flags & splits | `GET /api/v1/flags/` with `X-Environment-Key` | Lens values, multivariate splits, hover table, drift and stale detection |
+| Flip & edit config | `GET` + `PATCH /api/v1/environments/<key>/featurestates/<id>/` | Click-to-flip and remote config value editing |
+| Identity simulation | `GET` / `POST /api/v1/identities/` with `X-Environment-Key` | Evaluate segment rules & identity traits inside VS Code |
+| Segments & audit log | `GET /api/v1/projects/<id>/segments/`, `GET /api/v1/audit/` | Segment hints and audit trail in Hover and Sidebar |
 | Open a flag | `/project/<id>/environment/<key>/features?feature=<id>` | Hover links and the stale-flag picker |
 
 Auth works with a user token or an **organisation API key** (enter it as `Api-Key <key>`); both were tested against the self-hosted instance.
 
-`seed.mjs` uses the same API to build a demo project from scratch: it signs up a local test user, creates the `toggle-wars-demo` project with Development, Staging and Production, and seeds five flags, one deliberately drifting (`new_checkout`) and one deliberately unused (`legacy_banner`).
+`seed.mjs` uses the same API to build a demo project from scratch: it signs up a local test user, creates the `toggle-wars-demo` project with Development, Staging and Production, seeds six flags (including drifting `new_checkout`, multivariate `hero_experiment`, and unused `legacy_banner`), and configures a `beta_testers` segment with demo user `alice@example.com`.
 
 ## 🏗 Architecture
 
@@ -158,8 +160,8 @@ flowchart LR
 | :-- | :-- | :-- |
 | Feature flags | **Flagsmith**, self-hosted (`flagsmith/flagsmith` image) | The open-source flag platform this is built around |
 | Database | PostgreSQL 15 | Flagsmith's store, run by Docker Compose |
-| Editor | VS Code Extension API (CodeLens, Hover, StatusBar, SecretStorage) | Shows flag state where the code is |
-| Language | Plain JavaScript, Node 18+ `fetch` | No build step, no runtime dependencies: an 8 KB `.vsix` |
+| Editor | VS Code Extension API (CodeLens, Hover, Completion, CodeAction, TreeView, StatusBar, SecretStorage) | Brings Flagsmith controls directly into the editor |
+| Language | Plain JavaScript, Node 18+ `fetch` | Zero build step, zero runtime dependencies |
 | Packaging | `@vscode/vsce` | One-file install |
 
 ## 🚀 Quick start
@@ -171,11 +173,11 @@ git clone https://github.com/AayushJB03/toggle-wars.git
 cd toggle-wars
 
 docker compose up -d   # self-hosted Flagsmith + Postgres on http://localhost:8000
-node seed.mjs          # demo project, 3 environments, 5 flags; configures demo/
+node seed.mjs          # demo project, 3 environments, 6 flags + segment/identity; configures demo/
 code --extensionDevelopmentPath=./extension ./demo
 ```
 
-Open `demo/checkout.js`: every flag check now shows its live value. Click a lens to flip a flag.
+Open `demo/checkout.js`: every flag check now shows its live value. Click a lens to flip a flag, hover for audit logs & quick actions, open the **Flag Lens** Activity Bar sidebar, or test **Simulate User Identity** with `alice@example.com`.
 
 <details>
 <summary><b>Log in to the dashboard</b></summary>
@@ -189,8 +191,8 @@ Open http://localhost:8000 and log in as the seeded test user. The email and pas
 
 ```bash
 cd extension
-npx @vscode/vsce package --no-dependencies   # builds flag-lens-0.1.0.vsix
-code --install-extension flag-lens-0.1.0.vsix
+npx @vscode/vsce package --no-dependencies   # builds flag-lens-0.2.0.vsix
+code --install-extension flag-lens-0.2.0.vsix
 ```
 
 Then, in any project, run **Flag Lens: Connect to Flagsmith** from the command palette: enter your Flagsmith URL, an API token (or `Api-Key <org key>`), and pick a project.
@@ -198,13 +200,12 @@ Then, in any project, run **Flag Lens: Connect to Flagsmith** from the command p
 </details>
 
 <details>
-<summary><b>Run the check</b></summary>
+<summary><b>Run tests & checks</b></summary>
 
 ```bash
-node extension/check.mjs
+node extension/test.mjs    # offline unit, mock Flagsmith API, and VS Code provider/sidebar tests
+node extension/check.mjs   # live integration check against self-hosted Flagsmith
 ```
-
-It runs against the live instance and checks flag-call parsing, the per-environment fetch, project listing, a rejected token, drift and stale detection, the dashboard link, and a real toggle round-trip that restores the original state.
 
 </details>
 
@@ -213,15 +214,19 @@ It runs against the live instance and checks flag-call parsing, the per-environm
 
 ```
 toggle-wars/
-├── docker-compose.yml     # self-hosted Flagsmith + Postgres
-├── seed.mjs               # demo user, project, environments, flags (re-runnable)
+├── .github/workflows/ci.yml # offline test matrix + live Docker Flagsmith integration & .vsix build
+├── docker-compose.yml       # self-hosted Flagsmith + Postgres
+├── seed.mjs                 # demo user, project, environments, 6 flags, segment & identity
 ├── demo/
-│   └── checkout.js        # sample app reading 4 of the 5 flags
+│   └── checkout.js          # sample app reading 5 of the 6 flags (1 left stale)
 └── extension/
-    ├── package.json       # commands, settings, activation
-    ├── extension.js       # VS Code glue: lenses, hover, toggle, stale, connect
-    ├── flags.js           # pure logic: parse, fetch, toggle, drift, stale
-    └── check.mjs          # live check against the instance
+    ├── package.json         # commands, views, menus, settings, activation
+    ├── extension.js         # VS Code glue: lenses, hover, autocomplete, codemod, simulator, connect
+    ├── sidebar.js           # Activity Bar TreeView (flags, drift, experiments, stale, audit log)
+    ├── flags.js             # pure logic: parse, fetch, identities, toggle/value, codemod, drift, stale
+    ├── resources/flag-lens.svg
+    ├── test.mjs             # offline unit + mock API + VS Code provider/sidebar test suite
+    └── check.mjs            # live check against the self-hosted instance
 ```
 
 </details>
@@ -253,15 +258,14 @@ Built during a hackathon, so some corners are deliberately cut:
 
 - **Flag detection is a regex** over SDK method names with string-literal flag names. Flags read through variables or wrapper functions aren't detected.
 - **Drift compares environments named like "staging" and "production".** Projects with other naming get no drift warning.
-- **Flipping is on/off only.** Values, segment overrides and identity overrides are shown, not edited.
+- **Codemod unwrapping targets standard JS/TS `if`/`else` blocks and ternary expressions.** Python indentation blocks and complex multi-condition expressions are left to manual review.
 - **Stale detection scans up to 2,000 JS/TS/Python files** in the open workspace. A flag used only in another repo shows as stale.
 - **Not on the Marketplace yet.** Install from the `.vsix` for now.
 
 ## 🔭 What's next
 
 - Publish to the VS Code Marketplace and Open VSX.
-- Show multivariate weightings and Flagsmith Experimentation results in the hover.
-- Archive a stale flag from the picker, with confirmation.
+- Archive a stale flag directly via Flagsmith Management API from the sidebar.
 - Configurable environment roles for drift, beyond the "staging"/"production" naming.
 
 ## 📄 License

@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Run unit, mock API, and VS Code provider tests
+        run: node extension/test.mjs
+
+  integration-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Start self-hosted Flagsmith
+        run: docker compose up -d
+      - name: Wait for Flagsmith API
+        run: |
+          for i in $(seq 1 45); do
+            if curl -s -o /dev/null http://localhost:8000/api/v1/projects/; then
+              echo "Flagsmith is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - name: Seed demo project
+        run: node seed.mjs
+      - name: Run live Flagsmith integration checks
+        run: node extension/check.mjs
+      - name: Package .vsix extension
+        working-directory: extension
+        run: npx @vscode/vsce package --no-dependencies
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flag-lens-vsix
+          path: extension/*.vsix
