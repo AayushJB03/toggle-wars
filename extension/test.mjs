@@ -111,6 +111,19 @@ assert.equal(
   'export function theme() {\n  return "light";\n}',
 );
 
+const elseIfCode = `function render() {\n  if (flags.isFeatureEnabled("new_checkout")) {\n    return "one-page";\n  } else if (isMobile) {\n    return "mobile";\n  } else {\n    return "classic";\n  }\n}`;
+const apply = (code, r) => code.slice(0, r.start) + r.replacement + code.slice(r.end);
+const elseIfIdx = elseIfCode.indexOf("isFeatureEnabled");
+assert.equal(apply(elseIfCode, findFlagRefactor(elseIfCode, elseIfIdx, true)), 'function render() {\n  return "one-page";\n}');
+assert.equal(
+  apply(elseIfCode, findFlagRefactor(elseIfCode, elseIfIdx, false)),
+  'function render() {\n  if (isMobile) {\n    return "mobile";\n  } else {\n    return "classic";\n  }\n}',
+);
+const negElseIf = `if (!flags.hasFeature("x")) {\n  a();\n} else if (y) {\n  b();\n}\n`;
+assert.equal(apply(negElseIf, findFlagRefactor(negElseIf, negElseIf.indexOf("hasFeature"), true)), "if (y) {\n  b();\n}\n");
+const braceless = `if (flags.hasFeature("x")) {\n  a();\n} else if (y) b();\n`;
+assert.equal(findFlagRefactor(braceless, braceless.indexOf("hasFeature"), true), null);
+
 const nullishCode = `export function plan() {\n  return flags.getFeatureValue("pricing_variant") ?? "monthly";\n}`;
 assert.equal(findFlagRefactor(nullishCode, nullishCode.indexOf("getFeatureValue"), true), null);
 
