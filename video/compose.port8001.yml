@@ -1,0 +1,6 @@
+# Recording-only override: run the toggle-wars Flagsmith on :8001 so it can coexist with
+# another Flagsmith on :8000. Usage: docker compose -f docker-compose.yml -f video/compose.port8001.yml up -d
+services:
+  flagsmith:
+    ports: !override
+      - "8001:8000"

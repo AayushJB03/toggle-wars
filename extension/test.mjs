@@ -55,6 +55,11 @@ assert.equal(drift([
   { env: "Staging", enabled: true, value: "monthly", multivariate: [{ value: "annual", weight: 50 }] },
   { env: "Production", enabled: true, value: "monthly", multivariate: [{ value: "annual", weight: 20 }] },
 ]), true);
+// Same split in both environments is not drift, even though each environment's option state has its own id
+assert.equal(drift([
+  { env: "Staging", enabled: true, value: "control", multivariate: [{ id: 2, optionId: 1, value: "variant_urgency", weight: 50 }] },
+  { env: "Production", enabled: true, value: "control", multivariate: [{ id: 3, optionId: 1, value: "variant_urgency", weight: 50 }] },
+]), false);
 
 // 4. Traits parser
 assert.deepEqual(parseTraitsInput("plan=pro, beta=true, tier=2"), [

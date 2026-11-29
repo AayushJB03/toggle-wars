@@ -1,0 +1,54 @@
+[
+  {
+    "id": "title",
+    "say": "This is Flag Lens."
+  },
+  {
+    "id": "dashboard",
+    "say": "Feature flags decide what your users see. But their real state lives in the Flagsmith dashboard, far away from the code that depends on it."
+  },
+  {
+    "id": "project",
+    "say": "Here's a typical storefront app, connected to my self-hosted Flagsmith. Let's open the checkout page."
+  },
+  {
+    "id": "lenses",
+    "say": "Every flag check now shows its live state in Development, Staging and Production. And it has already caught a problem: new checkout is on in Staging, but off in Production."
+  },
+  {
+    "id": "flip",
+    "say": "So let's ship it, right from the editor. Production asks me to confirm first. Confirm, and it's live."
+  },
+  {
+    "id": "verify",
+    "say": "The Flagsmith dashboard agrees. Same flag, now on in Production."
+  },
+  {
+    "id": "experiment",
+    "say": "On the home page, the headline is an A B test. Flag Lens shows the fifty fifty split in every environment, and the hover adds the details, with one click actions to flip it or edit its value."
+  },
+  {
+    "id": "autocomplete",
+    "say": "Writing new code? Start a flag check, and Flag Lens autocompletes real flag names from Flagsmith, with their live state."
+  },
+  {
+    "id": "simulate",
+    "say": "What does a beta tester see? Simulate Alice, with the trait beta tester equals true."
+  },
+  {
+    "id": "simresult",
+    "say": "Her segment override turns beta search on in Production, just for her."
+  },
+  {
+    "id": "cleanup",
+    "say": "Dark mode has been on everywhere for weeks. One quick fix removes the flag check and keeps the winning branch."
+  },
+  {
+    "id": "sidebar",
+    "say": "And the Flag Lens sidebar pulls it all together: experiments, every flag by environment, and stale flags, including dark mode, which we just cleaned up."
+  },
+  {
+    "id": "end",
+    "say": "Flag Lens. Your flags' real state, right where your code reads them."
+  }
+]

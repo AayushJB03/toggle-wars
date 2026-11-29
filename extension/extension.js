@@ -198,6 +198,7 @@ const hoverProvider = {
     const cfg = await config();
     const md = new vscode.MarkdownString();
     md.isTrusted = true;
+    md.supportThemeIcons = true; // render $(sync) etc. in the action links as icons, not text
     const desc = states.find((s) => s?.description)?.description;
     md.appendMarkdown(`**⚑ ${name}**${desc ? ` — *${desc}*` : ""}\n\n`);
     md.appendMarkdown(`| Environment | State | Value / Split | |\n|---|---|---|---|\n`);
