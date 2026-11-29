@@ -5,3 +5,7 @@ demo/.vscode/settings.json
 
 .claude/
 skills-lock.json
+demo-script.md
+video/workspace/
+video/node_modules/
+video/out/

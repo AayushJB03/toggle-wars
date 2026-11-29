@@ -241,7 +241,9 @@ function drift(states) {
   const prod = states.find((s) => s && /prod/i.test(s.env));
   if (!staging || !prod) return false;
   if (staging.enabled !== prod.enabled || staging.value !== prod.value) return true;
-  return JSON.stringify(staging.multivariate ?? []) !== JSON.stringify(prod.multivariate ?? []);
+  // Compare the split itself, not per-environment ids (each environment's option state has its own id).
+  const split = (s) => JSON.stringify((s.multivariate ?? []).map((o) => [o.value, o.weight]).sort());
+  return split(staging) !== split(prod);
 }
 
 // Flags that exist in Flagsmith but nothing in the code reads: candidates for cleanup.

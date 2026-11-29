@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Flag Lens card</title>
+<style>
+  :root { --bg: #0a0b0d; --fg: #f4f4f6; --dim: #9a9aa6; --accent: #7b61ff; --warn: #f2c744; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  body { display: grid; place-items: center; }
+  .glow { position: fixed; inset: -20%; background: radial-gradient(circle at 50% 55%, #7b61ff33, transparent 55%); }
+  .wrap { position: relative; text-align: center; }
+  .mark { font-size: 96px; line-height: 1; color: var(--accent); }
+  h1 { font-size: 112px; margin: 10px 0 6px; letter-spacing: -3px; font-weight: 700; }
+  .sub { font-size: 34px; color: var(--dim); }
+  .lens { margin: 40px auto 0; font: 22px Consolas, monospace; color: var(--dim); white-space: nowrap; }
+  .lens b { color: var(--fg); font-weight: 400; } .lens .w { color: var(--warn); }
+  .meta { margin-top: 32px; font-size: 26px; color: var(--dim); }
+  .meta a { color: var(--fg); text-decoration: none; border-bottom: 2px solid var(--accent); }
+  .in > * { opacity: 0; transform: translateY(24px); }
+  .go > * { animation: rise .7s cubic-bezier(.2,.8,.2,1) forwards; }
+  .go > *:nth-child(2) { animation-delay: .15s } .go > *:nth-child(3) { animation-delay: .3s }
+  .go > *:nth-child(4) { animation-delay: .5s } .go > *:nth-child(5) { animation-delay: .7s }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div id="title" class="wrap in" hidden>
+  <div class="mark">⚑</div>
+  <h1>Flag Lens</h1>
+  <div class="sub">Live Flagsmith flags, right where your code reads them</div>
+  <div class="lens">⚑ <b>new_checkout</b>&nbsp; Development: ON · Staging: ON · Production: off &nbsp;<span class="w">⚠ Staging ≠ Production</span></div>
+  <div class="meta">Toggle Wars · Track 03 · self-hosted Flagsmith</div>
+</div>
+<div id="end" class="wrap in" hidden>
+  <div class="mark">⚑</div>
+  <h1>Flag Lens</h1>
+  <div class="sub">Your flags' real state, where your code reads them</div>
+  <div class="meta"><a>github.com/AayushJB03/toggle-wars</a></div>
+  <div class="meta">MIT · 19 KB · zero dependencies · built on open-source Flagsmith</div>
+</div>
+<script>
+  // ?card=title|end shows that card; window.play() starts its animation on cue.
+  const card = document.getElementById(new URLSearchParams(location.search).get("card") || "title");
+  card.hidden = false;
+  window.play = () => card.classList.add("go");
+</script>
+</body>
+</html>
