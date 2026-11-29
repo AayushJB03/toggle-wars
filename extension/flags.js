@@ -386,6 +386,42 @@ function findIfBlockParts(text, flagIndex, callStart, callEnd, negated) {
   let fullEnd = thenEnd + 1;
   let elseBlock = null;
   const afterThen = text.slice(thenEnd + 1);
+
+  // `else if` chain: OFF drops `if (flag) {...} else ` so the next `if` leads; ON drops the whole chain.
+  const elseIf = afterThen.match(/^\s*else\s+(?=if\b)/);
+  if (elseIf) {
+    const nextIf = thenEnd + 1 + elseIf[0].length;
+    let p = nextIf;
+    for (;;) {
+      const cond = text.slice(p).match(/^if\s*\(/);
+      if (cond) {
+        const close = findMatchingDelim(text, p + cond[0].length - 1, "(", ")");
+        if (close === -1) return null;
+        p = close + 1;
+      }
+      while (p < text.length && /\s/.test(text[p])) p++;
+      if (text[p] !== "{") return null; // brace-less branch: bail rather than guess
+      const blockEnd = findMatchingDelim(text, p, "{", "}");
+      if (blockEnd === -1) return null;
+      p = blockEnd + 1;
+      if (!cond) break; // that was the final plain `else {}`
+      const more = text.slice(p).match(/^\s*else\s*/);
+      if (!more) break;
+      p += more[0].length;
+    }
+    const lineStart = text.lastIndexOf("\n", ifStart) + 1;
+    const baseIndent = text.slice(lineStart, ifStart).match(/^[ \t]*/)?.[0] ?? "";
+    return {
+      kind: "if",
+      start: ifStart,
+      end: p,
+      lineStart,
+      thenText: unindentBlock(text.slice(thenStart + 1, thenEnd), baseIndent),
+      elseIfStart: nextIf,
+      negated,
+    };
+  }
+
   const elseMatch = afterThen.match(/^\s*else\s*(\{)?/);
   if (elseMatch?.[1]) {
     const openBracePos = thenEnd + 1 + elseMatch[0].length - 1;
@@ -451,6 +487,9 @@ function findFlagRefactor(text, flagIndex, keepEnabled) {
 
   if (effectiveEnabled) {
     return { kind: "if", start: parts.start, end: parts.end, replacement: parts.thenText };
+  }
+  if (parts.elseIfStart !== undefined) {
+    return { kind: "if", start: parts.start, end: parts.elseIfStart, replacement: "" };
   }
   if (parts.elseText !== null) {
     return { kind: "if", start: parts.start, end: parts.end, replacement: parts.elseText };

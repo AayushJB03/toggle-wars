@@ -63,8 +63,8 @@ if (!token) throw new Error("Could not log in or sign up");
 
 const projects = await api("GET", "/api/v1/projects/");
 let project = (projects.results ?? projects).find((p) => p.name === PROJECT);
-if (project) console.log(`"${PROJECT}" already exists, nothing to seed.`);
-else project = await seed();
+// An existing project (e.g. seeded by an older version) only gets what's missing; flag states are left alone.
+project = await seed(project);
 
 // Point the Flag Lens extension at this instance when demo/ is opened (git-ignored: holds a token).
 mkdirSync("demo/.vscode", { recursive: true });
@@ -73,10 +73,12 @@ writeFileSync("demo/.vscode/settings.json", JSON.stringify({
 }, null, 2));
 console.log("Wrote demo/.vscode/settings.json");
 
-async function seed() {
-  const orgs = await api("GET", "/api/v1/organisations/");
-  const org = orgs.results?.[0] ?? (await api("POST", "/api/v1/organisations/", { name: "Toggle Wars" }));
-  const project = await api("POST", "/api/v1/projects/", { name: PROJECT, organisation: org.id });
+async function seed(project) {
+  if (!project) {
+    const orgs = await api("GET", "/api/v1/organisations/");
+    const org = orgs.results?.[0] ?? (await api("POST", "/api/v1/organisations/", { name: "Toggle Wars" }));
+    project = await api("POST", "/api/v1/projects/", { name: PROJECT, organisation: org.id });
+  }
 
   const existing = (await api("GET", `/api/v1/environments/?project=${project.id}`)).results ?? [];
   const envs = [];
@@ -84,8 +86,12 @@ async function seed() {
     envs.push(existing.find((e) => e.name === name) ?? (await api("POST", "/api/v1/environments/", { name, project: project.id })));
   }
 
-  const createdFeatures = {};
+  const featPage = await api("GET", `/api/v1/projects/${project.id}/features/`);
+  const createdFeatures = Object.fromEntries((featPage.results ?? featPage).map((f) => [f.name, f]));
+  const added = [];
   for (const [name, { on, value, description, mv }] of Object.entries(FLAGS)) {
+    if (createdFeatures[name]) continue;
+    added.push(name);
     const feature = await api("POST", `/api/v1/projects/${project.id}/features/`, {
       name,
       default_enabled: false,
@@ -113,7 +119,8 @@ async function seed() {
   }
 
   // Seed a segment ("beta_testers") and an identity ("alice@example.com") with trait beta_tester=true
-  try {
+  const segPage = await api("GET", `/api/v1/projects/${project.id}/segments/`);
+  if (!(segPage.results ?? segPage).some((sg) => sg.name === "beta_testers")) try {
     const seg = await api("POST", `/api/v1/projects/${project.id}/segments/`, {
       name: "beta_testers",
       description: "Internal and beta-opt-in users",
@@ -146,7 +153,9 @@ async function seed() {
     console.warn(`Skipped segment/identity demo seed: ${err.message}`);
   }
 
-  console.log(`Seeded "${PROJECT}" (id ${project.id}) with ${Object.keys(FLAGS).length} flags:`);
+  console.log(added.length
+    ? `Seeded "${PROJECT}" (id ${project.id}), added: ${added.join(", ")}`
+    : `"${PROJECT}" (id ${project.id}) already up to date.`);
   for (const e of envs) console.log(`  ${e.name.padEnd(12)} client key ${e.api_key}`);
   return project;
 }
